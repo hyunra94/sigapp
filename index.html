@@ -53,7 +53,7 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
 .btn-danger { background: var(--danger); color: #fff; }
 
 /* ── OPERATOR ── */
-.op-body { padding: 20px; padding-bottom: 90px; flex: 1; overflow-y: auto; }
+.op-body { padding: 20px; padding-bottom: 80px; flex: 1; overflow-y: auto; }
 .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
 .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; box-shadow: var(--shadow); }
 .stat-card .val { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--accent); }
@@ -78,11 +78,24 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
 .s-badge { font-size: 10px; font-weight: 700; font-family: 'DM Mono', monospace; padding: 3px 8px; border-radius: 99px; }
 .s-badge.open { background: var(--accent-light); color: var(--accent); }
 .s-badge.full-b { background: #feeeed; color: var(--danger); }
-.bottom-bar { padding: 14px 20px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -2px 12px rgba(0,0,0,0.06); position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; }
-.bottom-row { display: flex; gap: 10px; }
+.tab-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; height: 64px;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+}
+.tab-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; cursor: pointer; border: none; background: transparent;
+  font-family: 'Noto Sans KR', sans-serif; font-size: 11px; font-weight: 600;
+  color: var(--ink-muted); transition: color 0.12s; -webkit-user-select: none;
+}
+.tab-btn .tab-ico { font-size: 22px; line-height: 1; transition: transform 0.12s; }
+.tab-btn.active { color: var(--accent); }
+.tab-btn.active .tab-ico { transform: scale(1.12); }
 
 /* ── FORM ── */
-.form-body { padding: 20px; flex: 1; overflow-y: auto; }
+.form-body { padding: 20px; padding-bottom: 80px; flex: 1; overflow-y: auto; }
 .session-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 99px; padding: 7px 14px; margin-bottom: 22px; }
 .session-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: blink 1.4s infinite; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
@@ -162,7 +175,7 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
 </head>
 <body>
 
-<!-- OPERATOR -->
+<!-- OPERATOR TAB -->
 <div id="screen-operator" class="screen active">
   <div class="header">
     <div>
@@ -177,6 +190,9 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
       <div class="stat-card green"><div class="val" id="stat-qual">0</div><div class="lbl">인정 인원</div></div>
       <div class="stat-card neutral"><div class="val" id="stat-sess">0</div><div class="lbl">회차</div></div>
     </div>
+    <div style="margin-bottom:12px;">
+      <button class="btn btn-secondary" style="font-size:13px;width:100%;" onclick="showDataModal()">📊 현황 보기</button>
+    </div>
     <div class="section-label">새 회차 추가</div>
     <div class="add-card">
       <div class="time-row">
@@ -189,27 +205,26 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
       <div style="text-align:center;padding:28px 0;color:var(--ink-muted);font-size:14px;">회차를 추가해 주세요</div>
     </div>
   </div>
-  <div class="bottom-bar">
-    <div class="bottom-row">
-      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="showDataModal()">📊 현황</button>
-      <button class="btn btn-primary" style="flex:2;" onclick="openSessionModal()">✍️ 서명 받기</button>
-    </div>
-  </div>
 </div>
 
-<!-- FORM -->
+<!-- FORM TAB -->
 <div id="screen-form" class="screen">
   <div class="header">
-    <button class="btn btn-ghost" onclick="showScreen('operator')">← 뒤로</button>
-    <div style="text-align:right;">
-      <div class="header-title">참여자 입력</div>
+    <div>
+      <div class="header-title">✍️ 서명 받기</div>
       <div class="header-sub" id="form-header-sub"></div>
     </div>
+    <button class="btn btn-ghost" onclick="goSettings()">⚙ 설정</button>
   </div>
   <div class="form-body">
-    <div class="session-pill">
-      <div class="dot"></div>
-      <span id="form-session-info">-</span>
+
+    <!-- 회차 선택 드롭다운 -->
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow);">
+      <div class="section-label" style="margin-bottom:8px;">회차 선택</div>
+      <select id="session-select" onchange="onSessionSelect()"
+        style="width:100%;padding:12px 14px;background:var(--bg);border:1.5px solid var(--border-dark);border-radius:10px;color:var(--ink);font-family:'DM Mono',monospace;font-size:16px;font-weight:500;-webkit-appearance:none;appearance:none;">
+      </select>
+      <div id="session-select-info" style="font-size:11px;color:var(--ink-muted);margin-top:6px;"></div>
     </div>
 
     <!-- 인원 선택 -->
@@ -236,14 +251,23 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
       </label>
     </div>
 
-    <div class="submit-wrap" id="submit-wrap" style="display:flex;gap:10px;margin-bottom:40px;">
-      <button class="btn btn-secondary btn-lg" style="flex:1;" onclick="showScreen('operator')">취소</button>
-      <button class="btn btn-primary btn-lg" style="flex:2;" onclick="submitForm()">
+    <div class="submit-wrap" id="submit-wrap" style="margin-bottom:20px;">
+      <button class="btn btn-primary btn-full btn-lg" onclick="submitForm()">
         <span class="btn-text">제출하기</span>
         <span class="loading-txt">저장 중...</span>
       </button>
     </div>
   </div>
+</div>
+
+<!-- GLOBAL TAB BAR -->
+<div class="tab-bar" id="global-tab-bar">
+  <button class="tab-btn active" id="tab-btn-operator" onclick="switchTab('operator')">
+    <span class="tab-ico">📋</span>운영
+  </button>
+  <button class="tab-btn" id="tab-btn-form" onclick="switchTab('form')">
+    <span class="tab-ico">✍️</span>서명받기
+  </button>
 </div>
 
 <!-- SUCCESS -->
@@ -290,13 +314,6 @@ body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sa
   </div>
 </div>
 
-<!-- MODAL: 회차 선택 -->
-<div class="modal-overlay" id="modal-session">
-  <div class="modal">
-    <h3>회차 선택</h3>
-    <div class="modal-list" id="modal-session-items"></div>
-  </div>
-</div>
 
 <!-- MODAL: 현황 -->
 <div class="modal-overlay" id="modal-data">
@@ -355,21 +372,94 @@ function loadAll() {
 }
 function saveSessions() { localStorage.setItem('sl2_sessions', JSON.stringify(sessions)); }
 
-// ── SCREENS ──
+// ── TABS ──
+function switchTab(name) {
+  // settings/success는 탭바 숨김
+  const tabScreens = ['operator','form'];
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('global-tab-bar').style.display =
+    tabScreens.includes(name) ? 'flex' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById('tab-btn-'+name);
+  if (activeBtn) activeBtn.classList.add('active');
+  if (name === 'operator') renderOperator();
+  if (name === 'form') initFormTab();
+}
+
+// 기존 showScreen은 settings/success용으로만 사용
 function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
-  if (name === 'operator') renderOperator();
-  if (name === 'form') setTimeout(resetForm, 60);
+  document.getElementById('global-tab-bar').style.display = 'none';
+  if (name === 'operator') { switchTab('operator'); return; }
 }
+
 function goSettings() {
   document.getElementById('s-event').value = cfg.event;
   document.getElementById('s-notion-key').value = cfg.notionKey;
   document.getElementById('s-notion-db').value = cfg.notionDb;
   document.getElementById('s-imgur').value = cfg.imgur;
   document.getElementById('s-proxy').value = cfg.proxy;
-  showScreen('settings');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-settings').classList.add('active');
+  document.getElementById('global-tab-bar').style.display = 'none';
 }
+
+// ── FORM TAB 진입 ──
+function initFormTab() {
+  renderSessionSelect();
+  setTimeout(resetForm, 60);
+}
+
+function renderSessionSelect() {
+  const sel = document.getElementById('session-select');
+  if (!sessions.length) {
+    sel.innerHTML = `<option value="">— 운영 탭에서 회차를 추가해 주세요 —</option>`;
+    document.getElementById('session-select-info').textContent = '';
+    return;
+  }
+  // 현재 시간에 가장 가까운 회차 자동 선택
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  let closestId = sessions[0].id;
+  let minDiff = Infinity;
+  sessions.forEach(s => {
+    const [h, m] = s.time.split(':').map(Number);
+    const diff = Math.abs(h * 60 + m - nowMin);
+    if (diff < minDiff) { minDiff = diff; closestId = s.id; }
+  });
+  sel.innerHTML = sessions.map(s => {
+    const cnt = s.participants.length, full = cnt >= MAX;
+    return `<option value="${s.id}" ${full ? 'disabled' : ''}>
+      ${s.label} · ${s.time}  (${cnt}/${MAX}${full ? ' 마감' : ''})
+    </option>`;
+  }).join('');
+  sel.value = closestId;
+  curSessionId = closestId;
+  updateSessionInfo();
+}
+
+function onSessionSelect() {
+  const sel = document.getElementById('session-select');
+  curSessionId = sel.value;
+  updateSessionInfo();
+  // 회차 바꾸면 폼 초기화
+  resetForm();
+}
+
+function updateSessionInfo() {
+  const s = sessions.find(s => s.id === curSessionId);
+  const info = document.getElementById('session-select-info');
+  const sub = document.getElementById('form-header-sub');
+  if (!s) { info.textContent = ''; return; }
+  const cnt = s.participants.length;
+  const remaining = MAX - cnt;
+  info.textContent = `현재 ${cnt}명 참여 · ${remaining}자리 남음`;
+  info.style.color = remaining <= 2 ? 'var(--danger)' : 'var(--ink-muted)';
+  if (sub) sub.textContent = `${s.label} · ${s.time}`;
+}
+
 
 // ── OPERATOR ──
 function renderOperator() {
@@ -422,29 +512,7 @@ function delSession(id) {
   saveSessions(); renderOperator();
 }
 
-// ── SESSION MODAL ──
-function openSessionModal() {
-  if (!sessions.length) { toast('먼저 회차를 추가해 주세요'); return; }
-  document.getElementById('modal-session-items').innerHTML = sessions.map(s => {
-    const cnt = s.participants.length, full = cnt >= MAX;
-    return `<button class="btn ${full?'btn-secondary':'btn-primary'} btn-full"
-      style="justify-content:space-between;${full?'opacity:0.5;':''}" ${full?'disabled':''}
-      onclick="pickSession('${s.id}')">
-      <span>${s.label} · ${s.time}</span>
-      <span style="font-size:12px;opacity:0.7;">${cnt}/${MAX}</span>
-    </button>`;
-  }).join('');
-  openModal('modal-session');
-}
-
-function pickSession(id) {
-  curSessionId = id;
-  const s = sessions.find(s=>s.id===id);
-  document.getElementById('form-session-info').textContent = `${s.label} · ${s.time}`;
-  document.getElementById('form-header-sub').textContent = `${s.participants.length+1}번째`;
-  closeModal('modal-session');
-  showScreen('form');
-}
+// ── SESSION (탭 방식으로 대체됨) ──
 
 // ── MULTI-PERSON BLOCKS ──
 let personBlocks = []; // [{pid, cvs:{name,org,phone,sig}, type}]
@@ -727,13 +795,21 @@ async function submitForm() {
   document.getElementById('success-info').innerHTML = full
     ? `⚠️ <strong>${session.label} 마감 (${MAX}/${MAX})</strong>`
     : `${session.label} · ${session.time}<br><strong>${MAX-cnt}자리 남음</strong>`;
-  showScreen('success');
+  // success 화면 표시 (탭바 숨김)
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-success').classList.add('active');
+  document.getElementById('global-tab-bar').style.display = 'none';
 }
 
 function nextPerson() {
   const s = sessions.find(s=>s.id===curSessionId);
-  if (s && s.participants.length >= MAX) showScreen('operator');
-  else { resetForm(); showScreen('form'); }
+  if (s && s.participants.length >= MAX) {
+    switchTab('operator');
+  } else {
+    updateSessionInfo();
+    resetForm();
+    switchTab('form');
+  }
 }
 
 // ── IMGUR ──
@@ -822,11 +898,11 @@ function saveSettings() {
   localStorage.setItem('sl2_nd', cfg.notionDb);
   localStorage.setItem('sl2_im', cfg.imgur);
   localStorage.setItem('sl2_px', cfg.proxy);
-  toast('저장됐어요'); showScreen('operator');
+  toast('저장됐어요'); switchTab('operator');
 }
 function clearAll() {
   if (!confirm('모든 데이터를 삭제하고 기본 회차로 초기화할까요?')) return;
-  sessions = makeDefaultSessions(); saveSessions(); toast('초기화 완료'); showScreen('operator');
+  sessions = makeDefaultSessions(); saveSessions(); toast('초기화 완료'); switchTab('operator');
 }
 
 // ── MODAL / TOAST ──
@@ -849,7 +925,7 @@ function toast(msg) {
 }
 
 loadAll();
-renderOperator();
+switchTab('operator');
 </script>
 </body>
 </html>
