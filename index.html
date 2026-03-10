@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>참여자 서명록</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --border: #e0dcd4;
+  --border-dark: #c8c2b8;
+  --ink: #1a1714;
+  --ink-muted: #8a8480;
+  --accent: #2d5be3;
+  --accent-light: #eef1fc;
+  --danger: #e33b2d;
+  --success: #2db87a;
+  --canvas-bg: #fffef9;
+  --radius: 14px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.07);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; }
+
+.screen { display: none; height: 100vh; flex-direction: column; overflow: hidden; }
+.screen.active { display: flex; }
+
+.header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow);
+}
+.header-title { font-size: 15px; font-weight: 700; }
+.header-sub { font-size: 11px; color: var(--ink-muted); font-family: 'DM Mono', monospace; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 18px; border-radius: var(--radius);
+  font-family: 'Noto Sans KR', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; border: none; transition: all 0.12s ease;
+  -webkit-user-select: none; user-select: none;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--surface); color: var(--ink); border: 1.5px solid var(--border-dark); }
+.btn-ghost { background: transparent; color: var(--ink-muted); font-size: 13px; padding: 8px 12px; }
+.btn-full { width: 100%; }
+.btn-lg { padding: 16px 24px; font-size: 16px; border-radius: 16px; }
+.btn-danger { background: var(--danger); color: #fff; }
+
+/* ── OPERATOR ── */
+.op-body { padding: 20px; padding-bottom: 90px; flex: 1; overflow-y: auto; }
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; text-align: center; box-shadow: var(--shadow); }
+.stat-card .val { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--accent); }
+.stat-card .lbl { font-size: 10px; color: var(--ink-muted); margin-top: 2px; }
+.stat-card.green .val { color: var(--success); }
+.stat-card.neutral .val { color: var(--ink); }
+.section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 10px; }
+.add-card { background: var(--surface); border: 1.5px dashed var(--border-dark); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.time-row { display: flex; gap: 8px; align-items: center; }
+.time-row input[type="time"] { flex: 1; padding: 13px 14px; background: var(--bg); border: 1.5px solid var(--border-dark); border-radius: 10px; color: var(--ink); font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; }
+.time-row input[type="time"]:focus { outline: none; border-color: var(--accent); }
+.session-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.session-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
+.session-item.full { opacity: 0.55; }
+.s-time { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500; min-width: 62px; }
+.s-info { flex: 1; }
+.s-info .s-name { font-size: 13px; font-weight: 600; }
+.s-info .s-count { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+.s-bar-wrap { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+.s-bar { height: 3px; border-radius: 2px; background: var(--accent); transition: width 0.3s; }
+.s-bar.full { background: var(--danger); }
+.s-badge { font-size: 10px; font-weight: 700; font-family: 'DM Mono', monospace; padding: 3px 8px; border-radius: 99px; }
+.s-badge.open { background: var(--accent-light); color: var(--accent); }
+.s-badge.full-b { background: #feeeed; color: var(--danger); }
+.bottom-bar { padding: 14px 20px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -2px 12px rgba(0,0,0,0.06); position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; }
+.bottom-row { display: flex; gap: 10px; }
+
+/* ── FORM ── */
+.form-body { padding: 20px; flex: 1; overflow-y: auto; }
+.session-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 99px; padding: 7px 14px; margin-bottom: 22px; }
+.session-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.session-pill span { font-size: 13px; font-weight: 600; color: var(--accent); font-family: 'DM Mono', monospace; }
+.type-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 22px; }
+.type-btn { padding: 14px 8px; border-radius: 12px; background: var(--surface); border: 2px solid var(--border); color: var(--ink-muted); font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.12s; font-family: 'Noto Sans KR', sans-serif; box-shadow: var(--shadow); }
+.type-btn:active { transform: scale(0.95); }
+.type-btn .ico { font-size: 20px; display: block; margin-bottom: 5px; }
+.type-btn.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.canvas-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.canvas-field { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.cf-header { padding: 10px 14px 0; display: flex; align-items: center; justify-content: space-between; }
+.cf-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+.cf-clear { font-size: 11px; color: var(--ink-muted); cursor: pointer; padding: 3px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-family: 'Noto Sans KR', sans-serif; }
+.cf-wrap { position: relative; margin: 8px 12px 12px; border: 1.5px solid var(--border-dark); border-radius: 10px; overflow: hidden; background: var(--canvas-bg); }
+.cf-wrap canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+.cf-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #ccc; font-size: 13px; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; }
+.consent-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.consent-card p { font-size: 11px; color: var(--ink-muted); line-height: 1.7; margin-bottom: 12px; }
+.consent-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.consent-check input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0; }
+.consent-check span { font-size: 14px; font-weight: 600; }
+.submit-wrap { margin-bottom: 40px; }
+.submit-wrap .loading-txt { display: none; }
+.submit-wrap.loading .btn-text { display: none; }
+.submit-wrap.loading .loading-txt { display: block; }
+
+/* ── SUCCESS ── */
+#screen-success { align-items: center; justify-content: center; text-align: center; padding: 40px 24px; overflow-y: auto; }
+.success-ring { width: 88px; height: 88px; border-radius: 50%; border: 3px solid var(--success); display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 24px; background: #f0fdf7; animation: pop 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+@keyframes pop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.success-title { font-size: 24px; font-weight: 900; margin-bottom: 8px; letter-spacing: -0.02em; }
+.success-sub { color: var(--ink-muted); font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+.info-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px 20px; font-size: 13px; color: var(--ink-muted); margin-bottom: 24px; width: 100%; max-width: 320px; box-shadow: var(--shadow); text-align: left; }
+.info-card strong { color: var(--ink); font-size: 15px; display: block; margin-top: 4px; }
+
+/* ── SETTINGS ── */
+.settings-body { padding: 20px; flex: 1; }
+.settings-body h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+.settings-body .desc { font-size: 13px; color: var(--ink-muted); margin-bottom: 20px; line-height: 1.6; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 7px; }
+.form-group input { width: 100%; padding: 13px 14px; background: var(--surface); border: 1.5px solid var(--border-dark); border-radius: 10px; color: var(--ink); font-family: 'Noto Sans KR', sans-serif; font-size: 14px; }
+.form-group input:focus { outline: none; border-color: var(--accent); }
+.divider { height: 1px; background: var(--border); margin: 22px 0; }
+.help-box { background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; font-size: 12px; line-height: 1.7; color: var(--ink); }
+.help-box strong { color: var(--accent); }
+
+/* ── MODAL ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: flex-end; justify-content: center; backdrop-filter: blur(2px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: 24px 24px 0 0; padding: 24px 20px 44px; width: 100%; max-width: 480px; animation: slideUp 0.28s cubic-bezier(0.32,0.72,0,1); max-height: 80vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+@keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal h3 { font-size: 17px; font-weight: 800; margin-bottom: 16px; }
+.modal-list { display: flex; flex-direction: column; gap: 8px; }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 99px; font-size: 13px; font-weight: 500; z-index: 300; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; }
+
+/* ── PERSON BLOCK ── */
+.person-block {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 16px;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.person-block-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.person-block-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+.person-block-body { padding: 14px 14px 6px; }
+.person-remove { font-size: 12px; color: var(--danger); cursor: pointer; padding: 4px 8px; border-radius: 6px; background: #feeeed; border: none; font-family: 'Noto Sans KR', sans-serif; font-weight: 600; }
+
+</style>
+</head>
+<body>
+
+<!-- OPERATOR -->
+<div id="screen-operator" class="screen active">
+  <div class="header">
+    <div>
+      <div class="header-title">📋 서명록 운영</div>
+      <div class="header-sub" id="today-label"></div>
+    </div>
+    <button class="btn btn-ghost" onclick="goSettings()">⚙ 설정</button>
+  </div>
+  <div class="op-body">
+    <div class="stats-row">
+      <div class="stat-card"><div class="val" id="stat-total">0</div><div class="lbl">총 참여</div></div>
+      <div class="stat-card green"><div class="val" id="stat-qual">0</div><div class="lbl">인정 인원</div></div>
+      <div class="stat-card neutral"><div class="val" id="stat-sess">0</div><div class="lbl">회차</div></div>
+    </div>
+    <div class="section-label">새 회차 추가</div>
+    <div class="add-card">
+      <div class="time-row">
+        <input type="time" id="new-time" />
+        <button class="btn btn-primary" onclick="addSession()" style="padding:13px 20px;">추가</button>
+      </div>
+    </div>
+    <div class="section-label">회차 목록</div>
+    <div class="session-list" id="session-list">
+      <div style="text-align:center;padding:28px 0;color:var(--ink-muted);font-size:14px;">회차를 추가해 주세요</div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div class="bottom-row">
+      <button class="btn btn-secondary" style="flex:1;font-size:13px;" onclick="showDataModal()">📊 현황</button>
+      <button class="btn btn-primary" style="flex:2;" onclick="openSessionModal()">✍️ 서명 받기</button>
+    </div>
+  </div>
+</div>
+
+<!-- FORM -->
+<div id="screen-form" class="screen">
+  <div class="header">
+    <button class="btn btn-ghost" onclick="showScreen('operator')">← 뒤로</button>
+    <div style="text-align:right;">
+      <div class="header-title">참여자 입력</div>
+      <div class="header-sub" id="form-header-sub"></div>
+    </div>
+  </div>
+  <div class="form-body">
+    <div class="session-pill">
+      <div class="dot"></div>
+      <span id="form-session-info">-</span>
+    </div>
+
+    <!-- 인원 선택 -->
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:20px;box-shadow:var(--shadow);">
+      <div class="section-label" style="margin-bottom:12px;">총 인원 선택</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <button class="btn btn-secondary" style="width:52px;height:52px;font-size:22px;padding:0;border-radius:12px;flex-shrink:0;" onclick="changeCount(-1)">－</button>
+        <div style="flex:1;text-align:center;">
+          <div id="count-display" style="font-family:'DM Mono',monospace;font-size:36px;font-weight:700;color:var(--accent);line-height:1;">1</div>
+          <div style="font-size:11px;color:var(--ink-muted);margin-top:4px;" id="count-desc">대표자 1명</div>
+        </div>
+        <button class="btn btn-primary" style="width:52px;height:52px;font-size:22px;padding:0;border-radius:12px;flex-shrink:0;" onclick="changeCount(1)">＋</button>
+      </div>
+    </div>
+
+    <!-- 참여자 블록 컨테이너 (JS로 동적 생성) -->
+    <div id="person-blocks"></div>
+
+    <div class="consent-card">
+      <p>수집 항목: 성명, 소속, 연락처, 서명 (대표자) / 성명, 서명 (동행자)<br>수집 목적: 체험 프로그램 참여 확인 및 실적 집계<br>보유 기간: 사업 종료 후 3년</p>
+      <label class="consent-check">
+        <input type="checkbox" id="f-consent" />
+        <span>전원 개인정보 수집 및 이용에 동의합니다</span>
+      </label>
+    </div>
+
+    <div class="submit-wrap" id="submit-wrap" style="display:flex;gap:10px;margin-bottom:40px;">
+      <button class="btn btn-secondary btn-lg" style="flex:1;" onclick="showScreen('operator')">취소</button>
+      <button class="btn btn-primary btn-lg" style="flex:2;" onclick="submitForm()">
+        <span class="btn-text">제출하기</span>
+        <span class="loading-txt">저장 중...</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div id="screen-success" class="screen">
+  <div style="align-items:center;justify-content:center;display:flex;flex-direction:column;flex:1;padding:40px 24px;text-align:center;">
+    <div class="success-ring">✓</div>
+    <div class="success-title">등록 완료!</div>
+    <div class="success-sub" id="success-msg"></div>
+    <div class="info-card" id="success-info"></div>
+    <button class="btn btn-primary" style="width:220px;font-size:15px;" onclick="nextPerson()">다음 참여자</button>
+    <button class="btn btn-ghost" style="margin-top:12px;" onclick="showScreen('operator')">운영 화면으로</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="screen-settings" class="screen">
+  <div class="header">
+    <button class="btn btn-ghost" onclick="showScreen('operator')">← 뒤로</button>
+    <div class="header-title">설정</div>
+    <div></div>
+  </div>
+  <div class="settings-body">
+    <h2>연동 설정</h2>
+    <p class="desc">Notion DB 이미지 속성에 손글씨가 저장됩니다.<br>Imgur → 이미지 URL → Notion Files 속성 순서로 연결돼요.</p>
+
+    <div class="help-box">
+      <strong>Notion DB 속성 구성 (미리 만들어 두세요)</strong><br>
+      행사명(제목) · 회차(텍스트) · 시간대(텍스트) · 구분(선택) · 인정여부(체크박스) · 등록시각(날짜)<br>
+      <strong>성명(파일) · 소속(파일) · 연락처(파일) · 서명(파일)</strong>
+    </div>
+
+    <div class="form-group"><label>행사명</label><input type="text" id="s-event" placeholder="K-하이테크 플랫폼 체험" /></div>
+    <div class="form-group"><label>Notion API Key</label><input type="text" id="s-notion-key" placeholder="secret_..." /></div>
+    <div class="form-group"><label>Notion Database ID</label><input type="text" id="s-notion-db" placeholder="32자리 ID" /></div>
+    <div class="form-group"><label>Imgur Client ID</label><input type="text" id="s-imgur" placeholder="xxxxxxxxxxxxxxx" /></div>
+    <div class="form-group">
+      <label>Cloudflare Worker URL (Notion CORS 우회용)</label>
+      <input type="url" id="s-proxy" placeholder="https://your-worker.workers.dev" />
+    </div>
+    <button class="btn btn-primary btn-full" onclick="saveSettings()">저장</button>
+    <div class="divider"></div>
+    <p class="section-label">데이터 초기화</p>
+    <button class="btn btn-danger btn-full" onclick="clearAll()">모든 데이터 삭제</button>
+  </div>
+</div>
+
+<!-- MODAL: 회차 선택 -->
+<div class="modal-overlay" id="modal-session">
+  <div class="modal">
+    <h3>회차 선택</h3>
+    <div class="modal-list" id="modal-session-items"></div>
+  </div>
+</div>
+
+<!-- MODAL: 현황 -->
+<div class="modal-overlay" id="modal-data">
+  <div class="modal" style="max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="margin:0;">참여 현황</h3>
+      <button class="btn btn-ghost" onclick="closeModal('modal-data')">닫기</button>
+    </div>
+    <div id="data-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MAX = 10;
+let cfg = { notionKey:'', notionDb:'', imgur:'', proxy:'', event:'K-하이테크 플랫폼 체험' };
+let sessions = [];
+let curSessionId = null;
+let curType = '재직자';
+const cvs = {}; // canvas states
+
+function makeDefaultSessions() {
+  const times = [];
+  // 10:00 ~ 11:45 (15분 간격)
+  for (let h = 10; h < 12; h++) {
+    for (let m = 0; m < 60; m += 15) {
+      times.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+    }
+  }
+  // 12:00~13:00 제외
+  // 13:00 ~ 17:00 (15분 간격, 17:00 포함)
+  for (let h = 13; h <= 17; h++) {
+    for (let m = 0; m < 60; m += 15) {
+      if (h === 17 && m > 0) break; // 17:00만
+      times.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+    }
+  }
+  return times.map((time, i) => ({
+    id: 'S_default_' + i,
+    time,
+    label: `${i+1}회차`,
+    participants: []
+  }));
+}
+
+function loadAll() {
+  try { sessions = JSON.parse(localStorage.getItem('sl2_sessions') || 'null'); } catch(e){}
+  // 저장된 세션이 없으면 기본 회차 세팅
+  if (!sessions) sessions = makeDefaultSessions();
+  cfg.notionKey = localStorage.getItem('sl2_nk') || '';
+  cfg.notionDb  = localStorage.getItem('sl2_nd') || '';
+  cfg.imgur     = localStorage.getItem('sl2_im') || '';
+  cfg.proxy     = localStorage.getItem('sl2_px') || '';
+  cfg.event     = localStorage.getItem('sl2_ev') || cfg.event;
+}
+function saveSessions() { localStorage.setItem('sl2_sessions', JSON.stringify(sessions)); }
+
+// ── SCREENS ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if (name === 'operator') renderOperator();
+  if (name === 'form') setTimeout(resetForm, 60);
+}
+function goSettings() {
+  document.getElementById('s-event').value = cfg.event;
+  document.getElementById('s-notion-key').value = cfg.notionKey;
+  document.getElementById('s-notion-db').value = cfg.notionDb;
+  document.getElementById('s-imgur').value = cfg.imgur;
+  document.getElementById('s-proxy').value = cfg.proxy;
+  showScreen('settings');
+}
+
+// ── OPERATOR ──
+function renderOperator() {
+  const all = sessions.flatMap(s => s.participants);
+  document.getElementById('stat-total').textContent = all.length;
+  document.getElementById('stat-qual').textContent = all.filter(p=>p.qualified).length;
+  document.getElementById('stat-sess').textContent = sessions.length;
+  const now = new Date();
+  document.getElementById('today-label').textContent =
+    `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()}`;
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('new-time').value = `${hh}:${mm}`;
+  const list = document.getElementById('session-list');
+  if (!sessions.length) {
+    list.innerHTML = `<div style="text-align:center;padding:28px 0;color:var(--ink-muted);font-size:14px;">회차를 추가해 주세요</div>`;
+    return;
+  }
+  list.innerHTML = sessions.map(s => {
+    const cnt = s.participants.length, full = cnt >= MAX, pct = cnt/MAX*100;
+    return `<div class="session-item ${full?'full':''}">
+      <div class="s-time">${s.time}</div>
+      <div class="s-info">
+        <div class="s-name">${s.label}</div>
+        <div class="s-count">${cnt}명 참여 · 인정 ${s.participants.filter(p=>p.qualified).length}명</div>
+        <div class="s-bar-wrap"><div class="s-bar ${full?'full':''}" style="width:${pct}%"></div></div>
+      </div>
+      <span class="s-badge ${full?'full-b':'open'}">${full?'마감':cnt+'/'+MAX}</span>
+      <button class="btn btn-ghost" style="font-size:12px;color:var(--danger);padding:6px 8px;" onclick="delSession('${s.id}')">삭제</button>
+    </div>`;
+  }).join('');
+}
+
+function addSession() {
+  const t = document.getElementById('new-time').value;
+  if (!t) { toast('시간을 입력해 주세요'); return; }
+  if (sessions.find(s=>s.time===t)) { toast('같은 시간대가 이미 있어요'); return; }
+  sessions.push({id:'S'+Date.now(), time:t, label:'', participants:[]});
+  sessions.sort((a,b)=>a.time.localeCompare(b.time));
+  sessions.forEach((s,i)=>s.label=`${i+1}회차`);
+  saveSessions(); renderOperator(); toast(`${t} 회차 추가됨`);
+}
+
+function delSession(id) {
+  const s = sessions.find(s=>s.id===id);
+  if (!s) return;
+  if (s.participants.length && !confirm(`${s.participants.length}명 데이터가 있습니다. 삭제할까요?`)) return;
+  sessions = sessions.filter(s=>s.id!==id);
+  sessions.forEach((s,i)=>s.label=`${i+1}회차`);
+  saveSessions(); renderOperator();
+}
+
+// ── SESSION MODAL ──
+function openSessionModal() {
+  if (!sessions.length) { toast('먼저 회차를 추가해 주세요'); return; }
+  document.getElementById('modal-session-items').innerHTML = sessions.map(s => {
+    const cnt = s.participants.length, full = cnt >= MAX;
+    return `<button class="btn ${full?'btn-secondary':'btn-primary'} btn-full"
+      style="justify-content:space-between;${full?'opacity:0.5;':''}" ${full?'disabled':''}
+      onclick="pickSession('${s.id}')">
+      <span>${s.label} · ${s.time}</span>
+      <span style="font-size:12px;opacity:0.7;">${cnt}/${MAX}</span>
+    </button>`;
+  }).join('');
+  openModal('modal-session');
+}
+
+function pickSession(id) {
+  curSessionId = id;
+  const s = sessions.find(s=>s.id===id);
+  document.getElementById('form-session-info').textContent = `${s.label} · ${s.time}`;
+  document.getElementById('form-header-sub').textContent = `${s.participants.length+1}번째`;
+  closeModal('modal-session');
+  showScreen('form');
+}
+
+// ── MULTI-PERSON BLOCKS ──
+let personBlocks = []; // [{pid, cvs:{name,org,phone,sig}, type}]
+let blockCounter = 0;
+
+function makePersonBlock(pid, label, removable) {
+  const isCompanion = removable; // 대표자 아니면 동행자
+  return `
+  <div class="person-block" id="block-${pid}">
+    <div class="person-block-header">
+      <span class="person-block-title">${label}</span>
+    </div>
+    <div class="person-block-body">
+      ${!isCompanion ? `
+      <div class="section-label" style="margin-bottom:8px;">참여자 구분</div>
+      <div class="type-row" style="margin-bottom:14px;">
+        <div class="type-btn on" data-pid="${pid}" data-t="재직자" onclick="pickTypeBlock(this)"><span class="ico">💼</span>재직자</div>
+        <div class="type-btn" data-pid="${pid}" data-t="재학생" onclick="pickTypeBlock(this)"><span class="ico">🎓</span>재학생</div>
+        <div class="type-btn" data-pid="${pid}" data-t="해당없음" onclick="pickTypeBlock(this)"><span class="ico">👤</span>해당없음</div>
+      </div>
+      <div class="section-label" style="margin-bottom:8px;">손글씨로 작성해 주세요</div>
+      <div class="canvas-fields" style="gap:10px;">
+        ${makeCanvasField(pid,'name','성 명','이름을 써 주세요',100)}
+        ${makeCanvasField(pid,'org','소 속','소속을 써 주세요',100)}
+        ${makeCanvasField(pid,'phone','연 락 처','연락처를 써 주세요',100)}
+        ${makeCanvasField(pid,'sig','서 명','서명해 주세요',140)}
+      </div>` : `
+      <div class="section-label" style="margin-bottom:8px;">손글씨로 작성해 주세요</div>
+      <div class="canvas-fields" style="gap:10px;">
+        ${makeCanvasField(pid,'name','성 명','이름을 써 주세요',100)}
+        ${makeCanvasField(pid,'sig','서 명','서명해 주세요',140)}
+      </div>`}
+    </div>
+  </div>`;
+}
+
+// 인원 수 조절
+let targetCount = 1;
+
+function changeCount(delta) {
+  const session = sessions.find(s => s.id === curSessionId);
+  const already = session ? session.participants.length : 0;
+  const newCount = Math.max(1, Math.min(MAX - already, targetCount + delta));
+  if (newCount === targetCount) {
+    if (targetCount + delta < 1) toast('최소 1명이에요');
+    else toast(`이 회차는 ${MAX - already}명까지 추가 가능해요`);
+    return;
+  }
+  targetCount = newCount;
+  updateCountUI();
+  rebuildBlocks();
+}
+
+function updateCountUI() {
+  document.getElementById('count-display').textContent = targetCount;
+  const desc = targetCount === 1 ? '대표자 1명' : `대표자 1명 + 동행자 ${targetCount - 1}명`;
+  document.getElementById('count-desc').textContent = desc;
+}
+
+function rebuildBlocks() {
+  // 기존 블록 캔버스 state 정리
+  personBlocks.forEach(b => {
+    ['name','org','phone','sig'].forEach(k => delete cvs[`cv-${b.pid}-${k}`]);
+  });
+  personBlocks = [];
+  blockCounter = 0;
+  document.getElementById('person-blocks').innerHTML = '';
+
+  for (let i = 0; i < targetCount; i++) {
+    blockCounter++;
+    const pid = 'p' + blockCounter;
+    const isFirst = i === 0;
+    const label = isFirst ? '대표자' : `동행자 ${i}`;
+    personBlocks.push({ pid, type: '재직자', isCompanion: !isFirst });
+    const container = document.getElementById('person-blocks');
+    const div = document.createElement('div');
+    div.innerHTML = makePersonBlock(pid, label, !isFirst);
+    container.appendChild(div.firstElementChild);
+    const keys = isFirst ? ['name','org','phone','sig'] : ['name','sig'];
+    setTimeout((() => {
+      const _pid = pid, _keys = keys;
+      return () => _keys.forEach(k => initBlockCanvas(_pid, k));
+    })(), 60 + i * 20);
+  }
+}
+
+function makeCanvasField(pid, key, label, hint, h) {
+  const id = `cv-${pid}-${key}`;
+  return `<div class="canvas-field">
+    <div class="cf-header">
+      <span class="cf-label">${label}</span>
+      <span class="cf-clear" onclick="clearCv('${id}')">지우기</span>
+    </div>
+    <div class="cf-wrap">
+      <canvas id="${id}" height="${h}"></canvas>
+      <div class="cf-hint" id="hint-${id}">${hint}</div>
+    </div>
+  </div>`;
+}
+
+function initBlockCanvas(pid, key) {
+  const id = `cv-${pid}-${key}`;
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth;
+  const h = key === 'sig' ? 140 : 100;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.strokeStyle = '#1a1714';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const state = { canvas, ctx, drawing: false, hasData: false };
+  cvs[id] = state;
+  canvas._pd = e => { e.preventDefault(); startCv(id, e); };
+  canvas._pm = e => { e.preventDefault(); moveCv(id, e); };
+  canvas._pu = () => { if (cvs[id]) cvs[id].drawing = false; };
+  canvas.addEventListener('pointerdown', canvas._pd, {passive:false});
+  canvas.addEventListener('pointermove', canvas._pm, {passive:false});
+  canvas.addEventListener('pointerup', canvas._pu);
+  canvas.addEventListener('pointercancel', canvas._pu);
+}
+
+function initBlockCanvases(pid) {
+  // 사용하지 않음 — rebuildBlocks에서 직접 처리
+}
+
+function getXY(canvas, e) {
+  const r = canvas.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return { x: src.clientX - r.left, y: src.clientY - r.top };
+}
+function startCv(id, e) {
+  const c = cvs[id]; if (!c) return;
+  c.drawing = true; c.hasData = true;
+  const hint = document.getElementById('hint-'+id);
+  if (hint) hint.style.opacity = '0';
+  const {x,y} = getXY(c.canvas, e);
+  c.ctx.beginPath(); c.ctx.moveTo(x, y);
+}
+function moveCv(id, e) {
+  const c = cvs[id]; if (!c || !c.drawing) return;
+  const {x,y} = getXY(c.canvas, e);
+  c.ctx.lineTo(x, y); c.ctx.stroke();
+}
+function clearCv(id) {
+  const c = cvs[id]; if (!c) return;
+  c.ctx.clearRect(0, 0, c.canvas.width, c.canvas.height);
+  c.hasData = false;
+  const hint = document.getElementById('hint-'+id);
+  if (hint) hint.style.opacity = '1';
+}
+function getImg(id) {
+  const c = cvs[id];
+  return (c && c.hasData) ? c.canvas.toDataURL('image/png') : null;
+}
+
+function pickTypeBlock(el) {
+  const pid = el.dataset.pid;
+  document.querySelectorAll(`.type-btn[data-pid="${pid}"]`).forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  const block = personBlocks.find(b => b.pid === pid);
+  if (block) block.type = el.dataset.t;
+}
+
+function addPersonBlock() {
+  const session = sessions.find(s => s.id === curSessionId);
+  const total = personBlocks.length + (session ? session.participants.length : 0);
+  if (total >= MAX) { toast(`이 회차는 최대 ${MAX}명까지 가능해요`); return; }
+  blockCounter++;
+  const pid = 'p' + blockCounter;
+  const isFirst = personBlocks.length === 0;
+  const label = isFirst ? '대표자' : `동행자 ${personBlocks.length}`;
+  personBlocks.push({ pid, type: '재직자' });
+  const container = document.getElementById('person-blocks');
+  const div = document.createElement('div');
+  div.innerHTML = makePersonBlock(pid, label, !isFirst);
+  container.appendChild(div.firstElementChild);
+  initBlockCanvases(pid);
+  updateAddBtn();
+}
+
+function removeBlock(pid) {
+  personBlocks = personBlocks.filter(b => b.pid !== pid);
+  const el = document.getElementById('block-'+pid);
+  if (el) el.remove();
+  // 캔버스 state 정리
+  ['name','org','phone','sig'].forEach(k => { delete cvs[`cv-${pid}-${k}`]; });
+  // 라벨 재정렬
+  reorderBlockLabels();
+  updateAddBtn();
+}
+
+function reorderBlockLabels() {
+  personBlocks.forEach((b, i) => {
+    const el = document.getElementById('block-'+b.pid);
+    if (!el) return;
+    const title = el.querySelector('.person-block-title');
+    if (title) title.textContent = i === 0 ? '대표자' : `동행자 ${i}`;
+    const removeBtn = el.querySelector('.person-remove');
+    if (removeBtn) removeBtn.style.display = i === 0 ? 'none' : '';
+  });
+}
+
+function updateAddBtn() {
+  const session = sessions.find(s => s.id === curSessionId);
+  const total = personBlocks.length + (session ? session.participants.length : 0);
+  const btn = document.getElementById('add-person-btn');
+  if (btn) btn.style.display = total >= MAX ? 'none' : '';
+}
+
+function resetForm() {
+  personBlocks = [];
+  blockCounter = 0;
+  targetCount = 1;
+  Object.keys(cvs).forEach(k => delete cvs[k]);
+  document.getElementById('person-blocks').innerHTML = '';
+  document.getElementById('f-consent').checked = false;
+  document.getElementById('submit-wrap').classList.remove('loading');
+  updateCountUI();
+  rebuildBlocks();
+}
+
+async function submitForm() {
+  if (!document.getElementById('f-consent').checked) { toast('개인정보 수집에 동의해 주세요'); return; }
+  if (personBlocks.length === 0) { toast('참여자 정보를 입력해 주세요'); return; }
+
+  // 각 블록 유효성 검사
+  const fieldLabels = {name:'성명', org:'소속', phone:'연락처', sig:'서명'};
+  for (let i = 0; i < personBlocks.length; i++) {
+    const b = personBlocks[i];
+    const who = i === 0 ? '대표자' : `동행자 ${i}`;
+    const requiredKeys = i === 0 ? ['name','org','phone','sig'] : ['name','sig'];
+    for (const key of requiredKeys) {
+      const id = `cv-${b.pid}-${key}`;
+      if (!cvs[id]?.hasData) { toast(`${who}의 ${fieldLabels[key]}을(를) 작성해 주세요`); return; }
+    }
+  }
+
+  const wrap = document.getElementById('submit-wrap');
+  wrap.classList.add('loading');
+  const session = sessions.find(s => s.id === curSessionId);
+
+  for (const [i, b] of personBlocks.entries()) {
+    const isCompanion = i > 0;
+    const imgs = {
+      name:  getImg(`cv-${b.pid}-name`),
+      org:   isCompanion ? null : getImg(`cv-${b.pid}-org`),
+      phone: isCompanion ? null : getImg(`cv-${b.pid}-phone`),
+      sig:   getImg(`cv-${b.pid}-sig`),
+    };
+    let urls = { name:'', org:'', phone:'', sig:'' };
+    if (cfg.imgur) {
+      try { urls = await uploadAll(imgs); }
+      catch(e) { console.warn('이미지 업로드 실패:', e); }
+    }
+    const entry = {
+      id: 'P'+Date.now()+'_'+b.pid, type: b.type, qualified: b.type !== '해당없음',
+      sessionId: session.id, sessionLabel: session.label, sessionTime: session.time,
+      timestamp: new Date().toISOString(), urls,
+    };
+    session.participants.push(entry);
+    if (cfg.notionKey && cfg.notionDb) {
+      try { await sendNotion(entry); } catch(e) { console.warn('Notion 오류:', e); }
+    }
+  }
+
+  saveSessions();
+  wrap.classList.remove('loading');
+
+  const cnt = session.participants.length, full = cnt >= MAX;
+  const added = personBlocks.length;
+  document.getElementById('success-msg').textContent =
+    `${session.label}(${session.time}) ${added}명 등록 완료 · 누적 ${cnt}명`;
+  document.getElementById('success-info').innerHTML = full
+    ? `⚠️ <strong>${session.label} 마감 (${MAX}/${MAX})</strong>`
+    : `${session.label} · ${session.time}<br><strong>${MAX-cnt}자리 남음</strong>`;
+  showScreen('success');
+}
+
+function nextPerson() {
+  const s = sessions.find(s=>s.id===curSessionId);
+  if (s && s.participants.length >= MAX) showScreen('operator');
+  else { resetForm(); showScreen('form'); }
+}
+
+// ── IMGUR ──
+async function uploadImg(b64, cid) {
+  const data = b64.replace(/^data:image\/png;base64,/,'');
+  const r = await fetch('https://api.imgur.com/3/image', {
+    method:'POST',
+    headers:{'Authorization':`Client-ID ${cid}`,'Content-Type':'application/json'},
+    body: JSON.stringify({image:data, type:'base64'})
+  });
+  const j = await r.json();
+  if (!j.success) throw new Error('Imgur 실패');
+  return j.data.link;
+}
+async function uploadAll(imgs) {
+  const [name,org,phone,sig] = await Promise.all([
+    uploadImg(imgs.name, cfg.imgur),
+    uploadImg(imgs.org, cfg.imgur),
+    uploadImg(imgs.phone, cfg.imgur),
+    uploadImg(imgs.sig, cfg.imgur),
+  ]);
+  return {name,org,phone,sig};
+}
+
+// ── NOTION ──
+async function sendNotion(entry) {
+  const ep = cfg.proxy ? `${cfg.proxy}/notion` : 'https://api.notion.com/v1/pages';
+  const file = url => url ? [{name:'image', external:{url}}] : [];
+  const body = {
+    parent: {database_id: cfg.notionDb},
+    properties: {
+      '행사명':   {title:[{text:{content:cfg.event}}]},
+      '회차':     {rich_text:[{text:{content:entry.sessionLabel}}]},
+      '시간대':   {rich_text:[{text:{content:entry.sessionTime}}]},
+      '구분':     {select:{name:entry.type}},
+      '인정여부': {checkbox:entry.qualified},
+      '등록시각': {date:{start:entry.timestamp}},
+      '성명':     {files: file(entry.urls.name)},
+      '소속':     {files: file(entry.urls.org)},
+      '연락처':   {files: file(entry.urls.phone)},
+      '서명':     {files: file(entry.urls.sig)},
+    }
+  };
+  const headers = cfg.proxy
+    ? {'Content-Type':'application/json'}
+    : {'Content-Type':'application/json','Authorization':`Bearer ${cfg.notionKey}`,'Notion-Version':'2022-06-28'};
+  const r = await fetch(ep, {method:'POST', headers, body:JSON.stringify(body)});
+  if (!r.ok) throw new Error(`Notion ${r.status}`);
+}
+
+// ── DATA MODAL ──
+function showDataModal() {
+  const all = sessions.flatMap(s=>s.participants);
+  const qual = all.filter(p=>p.qualified).length;
+  let html = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+    <div style="background:var(--accent-light);border-radius:10px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace;">${all.length}</div>
+      <div style="font-size:11px;color:var(--ink-muted);">총 참여</div>
+    </div>
+    <div style="background:#f0fdf7;border-radius:10px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:var(--success);font-family:'DM Mono',monospace;">${qual}</div>
+      <div style="font-size:11px;color:var(--ink-muted);">인정 인원</div>
+    </div>
+  </div>`;
+  if (!sessions.length) { html += `<div style="text-align:center;padding:24px;color:var(--ink-muted);">아직 데이터가 없어요</div>`; }
+  else sessions.forEach(s => {
+    const cnt = s.participants.length, q = s.participants.filter(p=>p.qualified).length;
+    html += `<div style="background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:13px;">${s.label} · ${s.time}</strong>
+      <span style="font-size:12px;color:var(--ink-muted);">${cnt}명 / 인정 ${q}명</span>
+    </div>`;
+  });
+  document.getElementById('data-content').innerHTML = html;
+  openModal('modal-data');
+}
+
+// ── SETTINGS ──
+function saveSettings() {
+  cfg.event     = document.getElementById('s-event').value.trim() || cfg.event;
+  cfg.notionKey = document.getElementById('s-notion-key').value.trim();
+  cfg.notionDb  = document.getElementById('s-notion-db').value.trim();
+  cfg.imgur     = document.getElementById('s-imgur').value.trim();
+  cfg.proxy     = document.getElementById('s-proxy').value.trim();
+  localStorage.setItem('sl2_ev', cfg.event);
+  localStorage.setItem('sl2_nk', cfg.notionKey);
+  localStorage.setItem('sl2_nd', cfg.notionDb);
+  localStorage.setItem('sl2_im', cfg.imgur);
+  localStorage.setItem('sl2_px', cfg.proxy);
+  toast('저장됐어요'); showScreen('operator');
+}
+function clearAll() {
+  if (!confirm('모든 데이터를 삭제하고 기본 회차로 초기화할까요?')) return;
+  sessions = makeDefaultSessions(); saveSessions(); toast('초기화 완료'); showScreen('operator');
+}
+
+// ── MODAL / TOAST ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target===m) m.classList.remove('open'); });
+  // 모달 내부 스크롤이 뒤 배경으로 전파되지 않도록
+  m.addEventListener('touchmove', e => { e.stopPropagation(); }, {passive: true});
+});
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('touchmove', e => { e.stopPropagation(); }, {passive: true});
+});
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>el.classList.remove('show'), 2400);
+}
+
+loadAll();
+renderOperator();
+</script>
+</body>
+</html>
